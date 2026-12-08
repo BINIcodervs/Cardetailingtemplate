@@ -19,10 +19,13 @@ function siteHead(): Plugin {
       const description = escapeHtml(site.seo.description[lang]);
       const ogImage = new URL(site.images.og, site.seo.url).toString();
       const hero = site.images.hero.src;
-      const heroSrcset = site.images.widths.map((w) => `${hero}-${w}.avif ${w}w`).join(', ');
+      const heroPreload =
+        site.images.widths.length > 0
+          ? `<link rel="preload" as="image" type="image/avif" imagesrcset="${site.images.widths.map((w) => `${hero}-${w}.avif ${w}w`).join(', ')}" imagesizes="100vw" fetchpriority="high" />`
+          : '';
       const head = [
         `<title>${title}</title>`,
-        `<link rel="preload" as="image" type="image/avif" imagesrcset="${heroSrcset}" imagesizes="100vw" fetchpriority="high" />`,
+        heroPreload,
         `<meta name="description" content="${description}" />`,
         `<meta name="theme-color" content="${site.theme.bg}" />`,
         `<link rel="canonical" href="${site.seo.url}/" />`,
