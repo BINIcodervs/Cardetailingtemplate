@@ -1,28 +1,22 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { site, type ServiceId, type VehicleSizeId } from '@/config/site';
+import { site, type Language, type ServiceId, type VehicleSizeId } from '@/config/site';
+import { getCopy } from '@/lib/i18n';
 
 const STORAGE_KEY = 'northline_last_booking_v1';
 
-const bookingSchema = z.object({
-  fullName: z.string().trim().min(2, 'Please enter your full name.'),
-  email: z.string().trim().email('Please enter a valid email address.'),
-  phone: z
-    .string()
-    .trim()
-    .min(7, 'Please enter a reachable phone number.')
-    .regex(/^[0-9+().\-\s]{7,20}$/, 'Phone number contains invalid characters.'),
-  vehicle: z
-    .string()
-    .trim()
-    .min(3, 'Enter year, make, and model (e.g. 2024 Porsche 911).'),
-  dropoffWindow: z.enum(['next-bay', 'two-weeks', 'next-month', 'new-delivery']),
-  notes: z.string().max(600, 'Please keep notes under 600 characters.').optional(),
-});
+type DropoffWindow = 'next-bay' | 'two-weeks' | 'next-month' | 'new-delivery';
 
-type BookingFormValues = z.infer<typeof bookingSchema>;
+interface BookingFormValues {
+  fullName: string;
+  email: string;
+  phone: string;
+  vehicle: string;
+  dropoffWindow: DropoffWindow;
+  notes?: string;
+}
 
 interface SavedSubmission extends BookingFormValues {
   referenceId: string;
@@ -33,19 +27,13 @@ interface SavedSubmission extends BookingFormValues {
 }
 
 interface BookingSectionProps {
+  lang: Language;
   vehicleSize: VehicleSizeId;
   onVehicleSizeChange: (size: VehicleSizeId) => void;
   selectedServices: ServiceId[];
   onToggleService: (serviceId: ServiceId) => void;
   formInputRef: RefObject<HTMLInputElement>;
 }
-
-const dropoffOptions: { value: BookingFormValues['dropoffWindow']; label: string }[] = [
-  { value: 'next-bay', label: 'Next available bay' },
-  { value: 'two-weeks', label: 'Within 2 weeks' },
-  { value: 'next-month', label: 'Next month' },
-  { value: 'new-delivery', label: 'New vehicle delivery prep' },
-];
 
 const formatUsd = (amount: number) =>
   new Intl.NumberFormat('en-US', {
@@ -55,6 +43,7 @@ const formatUsd = (amount: number) =>
   }).format(Math.round(amount / 10) * 10);
 
 export function BookingSection({
+  lang,
   vehicleSize,
   onVehicleSizeChange,
   selectedServices,
@@ -64,6 +53,32 @@ export function BookingSection({
   const [serviceError, setServiceError] = useState<string | null>(null);
   const [submission, setSubmission] = useState<SavedSubmission | null>(null);
   const [savedNotice, setSavedNotice] = useState<SavedSubmission | null>(null);
+
+  const copy = getCopy(lang);
+
+  const bookingSchema = useMemo(
+    () =>
+      z.object({
+        fullName: z.string().trim().min(2, copy.booking.validation.fullName),
+        email: z.string().trim().email(copy.booking.validation.email),
+        phone: z
+          .string()
+          .trim()
+          .min(7, copy.booking.validation.phoneMin)
+          .regex(/^[0-9+().\-\s]{7,20}$/, copy.booking.validation.phoneInvalid),
+        vehicle: z.string().trim().min(3, copy.booking.validation.vehicle),
+        dropoffWindow: z.enum(['next-bay', 'two-weeks', 'next-month', 'new-delivery']),
+        notes: z.string().max(600, copy.booking.validation.notes).optional(),
+      }),
+    [copy],
+  );
+
+  const dropoffOptions: { value: DropoffWindow; label: string }[] = [
+    { value: 'next-bay', label: copy.booking.dropoffOptions['next-bay'] },
+    { value: 'two-weeks', label: copy.booking.dropoffOptions['two-weeks'] },
+    { value: 'next-month', label: copy.booking.dropoffOptions['next-month'] },
+    { value: 'new-delivery', label: copy.booking.dropoffOptions['new-delivery'] },
+  ];
 
   useEffect(() => {
     try {
@@ -105,7 +120,7 @@ export function BookingSection({
 
   const onSubmit = (values: BookingFormValues) => {
     if (selectedServices.length === 0) {
-      setServiceError('Select at least one studio service to calculate your estimate.');
+      setServiceError(copy.booking.selectServiceError);
       return;
     }
     setServiceError(null);
@@ -120,7 +135,7 @@ export function BookingSection({
       vehicleSize,
       services: [...selectedServices],
       estimatedTotal,
-      submittedAt: new Date().toLocaleDateString('en-US', {
+      submittedAt: new Date().toLocaleDateString(site.locales[lang], {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -147,14 +162,14 @@ export function BookingSection({
           <div className="lg:col-span-5 flex flex-col justify-between">
             <div>
               <p className="text-small text-muted">
-                Studio cadence
+                {copy.booking.eyebrowLeft}
                 <span className="mx-2 text-line" aria-hidden="true">
                   ·
                 </span>
-                Appointment only
+                {copy.booking.eyebrowRight}
               </p>
               <h2 className="mt-2 font-display text-h2 font-semibold text-ink">
-                How every vehicle moves through Bay 4.
+                {copy.booking.heading}
               </h2>
 
               <ol className="mt-8 divide-y divide-line border-t border-b border-line">
@@ -165,11 +180,11 @@ export function BookingSection({
                         {step.number}.
                       </span>
                       <h3 className="font-display text-h4 font-semibold text-ink">
-                        {step.title}
+                        {step.title[lang]}
                       </h3>
                     </div>
                     <p className="mt-2 pl-7 text-small text-muted leading-relaxed">
-                      {step.detail}
+                      {step.detail[lang]}
                     </p>
                   </li>
                 ))}
@@ -179,22 +194,22 @@ export function BookingSection({
             {/* Direct studio location & contact block */}
             <div className="mt-10 rounded border border-line bg-surface p-6">
               <h3 className="font-display text-h4 font-semibold text-ink">
-                Ballard Studio Bay
+                {copy.booking.bayTitle}
               </h3>
               <dl className="mt-4 space-y-2.5 text-small">
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1">
-                  <dt className="text-muted">Address</dt>
+                  <dt className="text-muted">{copy.booking.addressLabel}</dt>
                   <dd className="text-ink">
                     {site.contact.street}, {site.contact.city}, {site.contact.region}{' '}
                     {site.contact.postalCode}
                   </dd>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1">
-                  <dt className="text-muted">Hours</dt>
-                  <dd className="text-ink">{site.contact.hours}</dd>
+                  <dt className="text-muted">{copy.booking.hoursLabel}</dt>
+                  <dd className="text-ink">{site.contact.hours[lang]}</dd>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1">
-                  <dt className="text-muted">Direct line</dt>
+                  <dt className="text-muted">{copy.booking.phoneLabel}</dt>
                   <dd>
                     <a
                       href={site.contact.phoneHref}
@@ -205,7 +220,7 @@ export function BookingSection({
                   </dd>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1">
-                  <dt className="text-muted">Email</dt>
+                  <dt className="text-muted">{copy.booking.emailLabel}</dt>
                   <dd>
                     <a
                       href={`mailto:${site.contact.email}`}
@@ -228,40 +243,39 @@ export function BookingSection({
               <div className="flex h-full flex-col justify-between">
                 <div>
                   <p className="font-mono text-small text-accent tabular-nums">
-                    Intake logged · Reference {submission.referenceId}
+                    {copy.booking.confirmation.eyebrowPrefix} {submission.referenceId}
                   </p>
                   <h3 className="mt-2 font-display text-h2 font-semibold text-ink">
-                    Bay request received for your {submission.vehicle}.
+                    {copy.booking.confirmation.headingPrefix} {submission.vehicle}.
                   </h3>
                   <p className="mt-4 text-body text-muted">
-                    We review every panel list personally and reply within one business day with
-                    exact bay dates and a confirmed written estimate.
+                    {copy.booking.confirmation.body}
                   </p>
 
                   <dl className="mt-8 divide-y divide-line border-t border-b border-line text-small">
                     <div className="flex justify-between gap-4 py-3.5">
-                      <dt className="text-muted">Owner</dt>
+                      <dt className="text-muted">{copy.booking.confirmation.owner}</dt>
                       <dd className="text-ink text-right">
                         {submission.fullName} · {submission.email}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4 py-3.5">
-                      <dt className="text-muted">Vehicle class</dt>
+                      <dt className="text-muted">{copy.booking.confirmation.vehicleClass}</dt>
                       <dd className="text-ink text-right">
-                        {site.vehicleSizes.find((s) => s.id === submission.vehicleSize)?.label}
+                        {site.vehicleSizes.find((s) => s.id === submission.vehicleSize)?.label[lang]}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4 py-3.5">
-                      <dt className="text-muted">Selected disciplines</dt>
+                      <dt className="text-muted">{copy.booking.confirmation.disciplines}</dt>
                       <dd className="text-ink text-right">
                         {site.services
                           .filter((s) => submission.services.includes(s.id))
-                          .map((s) => s.shortTitle)
+                          .map((s) => s.shortTitle[lang])
                           .join(', ')}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4 py-3.5">
-                      <dt className="text-muted">Target drop-off</dt>
+                      <dt className="text-muted">{copy.booking.confirmation.dropoff}</dt>
                       <dd className="text-ink text-right">
                         {
                           dropoffOptions.find((d) => d.value === submission.dropoffWindow)
@@ -270,7 +284,7 @@ export function BookingSection({
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4 py-3.5">
-                      <dt className="text-muted">Estimated bay starting total</dt>
+                      <dt className="text-muted">{copy.booking.confirmation.total}</dt>
                       <dd className="font-mono text-h4 font-medium tabular-nums text-accent">
                         {formatUsd(submission.estimatedTotal)}
                       </dd>
@@ -287,13 +301,13 @@ export function BookingSection({
                     }}
                     className="inline-flex h-11 items-center justify-center rounded border border-line px-5 text-small font-medium text-ink whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-ink/50"
                   >
-                    Request another vehicle
+                    {copy.booking.confirmation.anotherBtn}
                   </button>
                   <a
                     href={site.contact.phoneHref}
                     className="inline-flex h-11 items-center px-2 text-small text-muted hover:text-ink"
                   >
-                    Need an earlier bay slot? Call {site.contact.phone}
+                    {copy.booking.confirmation.callEarlierPrefix} {site.contact.phone}
                   </a>
                 </div>
               </div>
@@ -301,24 +315,25 @@ export function BookingSection({
               <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
                 <div className="border-b border-line pb-5">
                   <h3 className="font-display text-h3 font-semibold text-ink">
-                    Request a bay estimate
+                    {copy.booking.formHeading}
                   </h3>
                   <p className="mt-1.5 text-small text-muted">
-                    Select your vehicle class and disciplines for an immediate starting estimate,
-                    then reserve an in-person lighting inspection.
+                    {copy.booking.formSubheading}
                   </p>
 
                   {savedNotice && (
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border border-line bg-bg px-4 py-3 text-micro text-muted">
                       <span>
-                        Previous inquiry saved: <strong className="text-ink">{savedNotice.vehicle}</strong> ({savedNotice.referenceId} · {savedNotice.submittedAt})
+                        {copy.booking.savedPrefix}{' '}
+                        <strong className="text-ink">{savedNotice.vehicle}</strong> (
+                        {savedNotice.referenceId} · {savedNotice.submittedAt})
                       </span>
                       <button
                         type="button"
                         onClick={() => setSubmission(savedNotice)}
                         className="font-medium text-accent underline underline-offset-4 whitespace-nowrap shrink-0"
                       >
-                        View summary
+                        {copy.booking.viewSummary}
                       </button>
                     </div>
                   )}
@@ -327,7 +342,7 @@ export function BookingSection({
                 {/* Vehicle Class Selector */}
                 <div>
                   <span className="block text-small font-medium text-ink">
-                    Vehicle size class
+                    {copy.booking.vehicleClassLabel}
                   </span>
                   <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {site.vehicleSizes.map((option) => {
@@ -344,7 +359,7 @@ export function BookingSection({
                               : 'border-line bg-bg text-muted hover:text-ink'
                           }`}
                         >
-                          {option.label}
+                          {option.label[lang]}
                         </button>
                       );
                     })}
@@ -355,9 +370,9 @@ export function BookingSection({
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="block text-small font-medium text-ink">
-                      Services requested
+                      {copy.booking.servicesLabel}
                     </span>
-                    <span className="text-micro text-muted">Select one or more</span>
+                    <span className="text-micro text-muted">{copy.booking.selectHint}</span>
                   </div>
                   <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {site.services.map((service) => {
@@ -379,7 +394,7 @@ export function BookingSection({
                           }`}
                         >
                           <span className="text-small font-medium truncate">
-                            {service.shortTitle}
+                            {service.shortTitle[lang]}
                           </span>
                           <span className="font-mono text-small tabular-nums whitespace-nowrap shrink-0">
                             {formatUsd(adjusted)}
@@ -402,12 +417,12 @@ export function BookingSection({
                       htmlFor="booking-vehicle"
                       className="block text-small font-medium text-ink"
                     >
-                      Year, make &amp; model
+                      {copy.booking.vehicleLabel}
                     </label>
                     <input
                       id="booking-vehicle"
                       type="text"
-                      placeholder="2024 Porsche 911 Carrera S"
+                      placeholder={copy.booking.vehiclePlaceholder}
                       aria-invalid={Boolean(errors.vehicle)}
                       {...vehicleRegisterProps}
                       ref={(el) => {
@@ -428,7 +443,7 @@ export function BookingSection({
                       htmlFor="booking-window"
                       className="block text-small font-medium text-ink"
                     >
-                      Target drop-off window
+                      {copy.booking.dropoffLabel}
                     </label>
                     <select
                       id="booking-window"
@@ -451,13 +466,13 @@ export function BookingSection({
                       htmlFor="booking-name"
                       className="block text-small font-medium text-ink"
                     >
-                      Full name
+                      {copy.booking.fullNameLabel}
                     </label>
                     <input
                       id="booking-name"
                       type="text"
                       autoComplete="name"
-                      placeholder="Alex Mercer"
+                      placeholder={copy.booking.fullNamePlaceholder}
                       aria-invalid={Boolean(errors.fullName)}
                       {...register('fullName')}
                       className="mt-2 h-11 w-full rounded border border-line bg-bg px-3.5 text-small text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none"
@@ -474,13 +489,13 @@ export function BookingSection({
                       htmlFor="booking-email"
                       className="block text-small font-medium text-ink"
                     >
-                      Email
+                      {copy.booking.emailLabel}
                     </label>
                     <input
                       id="booking-email"
                       type="email"
                       autoComplete="email"
-                      placeholder="alex@example.com"
+                      placeholder={copy.booking.emailPlaceholder}
                       aria-invalid={Boolean(errors.email)}
                       {...register('email')}
                       className="mt-2 h-11 w-full rounded border border-line bg-bg px-3.5 text-small text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none"
@@ -497,13 +512,13 @@ export function BookingSection({
                       htmlFor="booking-phone"
                       className="block text-small font-medium text-ink"
                     >
-                      Phone
+                      {copy.booking.phoneLabelForm}
                     </label>
                     <input
                       id="booking-phone"
                       type="tel"
                       autoComplete="tel"
-                      placeholder="(206) 555-0192"
+                      placeholder={copy.booking.phonePlaceholder}
                       aria-invalid={Boolean(errors.phone)}
                       {...register('phone')}
                       className="mt-2 h-11 w-full rounded border border-line bg-bg px-3.5 text-small text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none"
@@ -522,12 +537,12 @@ export function BookingSection({
                     htmlFor="booking-notes"
                     className="block text-small font-medium text-ink"
                   >
-                    Paint finish &amp; condition notes (optional)
+                    {copy.booking.notesLabel}
                   </label>
                   <textarea
                     id="booking-notes"
                     rows={3}
-                    placeholder="Paint color, any repainted panels, track use, or specific defects..."
+                    placeholder={copy.booking.notesPlaceholder}
                     {...register('notes')}
                     className="mt-2 w-full rounded border border-line bg-bg px-3.5 py-2.5 text-small text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none"
                   />
@@ -542,7 +557,7 @@ export function BookingSection({
                 <div className="flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="text-micro text-muted">
-                      Estimated bay starting total ({activeSize.label})
+                      {copy.booking.estimateLabelPrefix} ({activeSize.label[lang]})
                     </div>
                     <div className="mt-0.5 font-mono text-h3 font-medium tabular-nums text-ink">
                       {selectedServices.length > 0 ? formatUsd(estimatedTotal) : '$0'}
@@ -554,7 +569,7 @@ export function BookingSection({
                     disabled={isSubmitting}
                     className="inline-flex h-12 items-center justify-center rounded bg-accent px-7 text-small font-semibold text-on-accent whitespace-nowrap shrink-0 transition-opacity duration-150 hover:opacity-90 disabled:opacity-60"
                   >
-                    Request Bay Slot
+                    {copy.booking.submitBtn}
                   </button>
                 </div>
               </form>

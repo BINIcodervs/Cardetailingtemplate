@@ -1,19 +1,22 @@
 import { useState } from 'react';
-import { site } from '@/config/site';
+import { site, type Language } from '@/config/site';
+import { getCopy } from '@/lib/i18n';
 
 interface HeaderProps {
+  lang: Language;
   onBookClick: () => void;
 }
 
-const navLinks = [
-  { href: '#preview', label: 'Finish Preview' },
-  { href: '#services', label: 'Services' },
-  { href: '#case-log', label: 'Case Log' },
-  { href: '#studio', label: 'Studio' },
-];
-
-export function Header({ onBookClick }: HeaderProps) {
+export function Header({ lang, onBookClick }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const copy = getCopy(lang);
+
+  const navLinks = [
+    { href: '#preview', label: copy.nav.preview },
+    { href: '#services', label: copy.nav.services },
+    { href: '#case-log', label: copy.nav.caseLog },
+    { href: '#studio', label: copy.nav.studio },
+  ];
 
   const handleBook = () => {
     setMenuOpen(false);
@@ -33,7 +36,7 @@ export function Header({ onBookClick }: HeaderProps) {
 
         {/* Zone 2: Concise single-line navigation links */}
         <nav
-          aria-label="Primary navigation"
+          aria-label={copy.nav.primaryAria}
           className="hidden md:flex items-center gap-7 text-small text-muted"
         >
           {navLinks.map((item) => (
@@ -54,7 +57,7 @@ export function Header({ onBookClick }: HeaderProps) {
             onClick={handleBook}
             className="inline-flex h-10 items-center justify-center rounded bg-accent px-5 text-small font-medium text-on-accent whitespace-nowrap shrink-0 transition-opacity duration-150 hover:opacity-90"
           >
-            Book Bay
+            {copy.nav.bookBay}
           </button>
 
           <button
@@ -62,7 +65,7 @@ export function Header({ onBookClick }: HeaderProps) {
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={menuOpen ? copy.nav.closeMenu : copy.nav.openMenu}
             className="inline-flex h-10 w-10 items-center justify-center rounded border border-line text-ink md:hidden"
           >
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -89,7 +92,7 @@ export function Header({ onBookClick }: HeaderProps) {
       {menuOpen && (
         <nav
           id="mobile-nav"
-          aria-label="Mobile navigation"
+          aria-label={copy.nav.mobileAria}
           className="border-t border-line bg-bg px-5 py-4 md:hidden"
         >
           <div className="flex flex-col gap-1">

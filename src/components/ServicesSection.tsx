@@ -1,8 +1,10 @@
-import { site, type ServiceId, type VehicleSizeId } from '@/config/site';
+import { site, type Language, type ServiceId, type VehicleSizeId } from '@/config/site';
+import { getCopy } from '@/lib/i18n';
 import { studioMedia } from '@/lib/media';
 import { StudioImage } from './StudioImage';
 
 interface ServicesSectionProps {
+  lang: Language;
   vehicleSize: VehicleSizeId;
   onVehicleSizeChange: (size: VehicleSizeId) => void;
   selectedServices: ServiceId[];
@@ -18,12 +20,14 @@ const formatUsd = (amount: number) =>
   }).format(Math.round(amount / 10) * 10);
 
 export function ServicesSection({
+  lang,
   vehicleSize,
   onVehicleSizeChange,
   selectedServices,
   onToggleService,
   onJumpToBooking,
 }: ServicesSectionProps) {
+  const copy = getCopy(lang);
   const activeSizeOption =
     site.vehicleSizes.find((s) => s.id === vehicleSize) ?? site.vehicleSizes[0];
 
@@ -36,21 +40,21 @@ export function ServicesSection({
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="text-small text-muted">
-              Core services
+              {copy.services.eyebrowLeft}
               <span className="mx-2 text-line" aria-hidden="true">
                 ·
               </span>
-              Transparent studio rate card
+              {copy.services.eyebrowRight}
             </p>
             <h2 className="mt-2 font-display text-h2 font-semibold text-ink">
-              Four disciplines. Zero rushed turnaround.
+              {copy.services.heading}
             </h2>
           </div>
 
           <div className="flex flex-col items-start gap-2 lg:items-end">
             <div
               role="group"
-              aria-label="Vehicle size class"
+              aria-label={copy.services.vehicleClassAria}
               className="inline-flex flex-wrap items-center gap-1 rounded border border-line bg-surface p-1"
             >
               {site.vehicleSizes.map((option) => {
@@ -65,13 +69,14 @@ export function ServicesSection({
                       active ? 'bg-accent text-on-accent' : 'text-muted hover:text-ink'
                     }`}
                   >
-                    {option.label}
+                    {option.label[lang]}
                   </button>
                 );
               })}
             </div>
             <p className="text-micro text-muted">
-              Examples: {activeSizeOption.examples}
+              {copy.services.examplesPrefix}
+              {activeSizeOption.examples[lang]}
             </p>
           </div>
         </div>
@@ -83,7 +88,7 @@ export function ServicesSection({
             <div>
               <div className="flex items-baseline justify-between gap-4 border-b border-line pb-4">
                 <h3 className="font-display text-h3 font-semibold text-ink">
-                  {correction.number}. {correction.title}
+                  {correction.number}. {correction.title[lang]}
                 </h3>
                 <span className="font-mono text-h4 font-medium tabular-nums text-accent whitespace-nowrap shrink-0">
                   {formatUsd(correction.basePrice * activeSizeOption.multiplier)}
@@ -91,15 +96,15 @@ export function ServicesSection({
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2 text-micro font-mono text-muted">
-                <span>{correction.turnaround}</span>
+                <span>{correction.turnaround[lang]}</span>
                 <span aria-hidden="true">·</span>
-                <span>{correction.warranty}</span>
+                <span>{correction.warranty[lang]}</span>
               </div>
 
-              <p className="mt-4 text-body text-ink/85">{correction.summary}</p>
+              <p className="mt-4 text-body text-ink/85">{correction.summary[lang]}</p>
 
               <ul className="mt-6 space-y-2.5 border-t border-line pt-5 text-small text-muted">
-                {correction.deliverables.map((item) => (
+                {correction.deliverables[lang].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
                     <span>{item}</span>
@@ -118,14 +123,16 @@ export function ServicesSection({
                     : 'border border-line text-ink hover:border-ink/40'
                 }`}
               >
-                {selectedServices.includes(correction.id) ? 'Included in estimate' : 'Add to estimate'}
+                {selectedServices.includes(correction.id)
+                  ? copy.services.includedBtn
+                  : copy.services.addBtn}
               </button>
               <button
                 type="button"
                 onClick={() => onJumpToBooking(correction.id)}
                 className="inline-flex h-10 items-center px-2 text-small text-muted whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-ink"
               >
-                Book this service
+                {copy.services.bookServiceBtn}
               </button>
             </div>
           </article>
@@ -135,9 +142,9 @@ export function ServicesSection({
             <div className="md:col-span-5 relative min-h-[240px] border-b border-line md:border-b-0 md:border-r">
               <StudioImage
                 src={studioMedia.ppf}
-                alt={site.images.ppf.alt}
+                alt={site.images.ppf.alt[lang]}
                 className="h-full w-full object-cover"
-                fallbackLabel="Paint Protection Film Installation"
+                fallbackLabel={copy.services.ppfFallback}
               />
             </div>
 
@@ -145,7 +152,7 @@ export function ServicesSection({
               <div>
                 <div className="flex items-baseline justify-between gap-4 border-b border-line pb-4">
                   <h3 className="font-display text-h3 font-semibold text-ink">
-                    {ppf.number}. {ppf.title}
+                    {ppf.number}. {ppf.title[lang]}
                   </h3>
                   <span className="font-mono text-h4 font-medium tabular-nums text-accent whitespace-nowrap shrink-0">
                     {formatUsd(ppf.basePrice * activeSizeOption.multiplier)}
@@ -153,15 +160,15 @@ export function ServicesSection({
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-micro font-mono text-muted">
-                  <span>{ppf.turnaround}</span>
+                  <span>{ppf.turnaround[lang]}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{ppf.warranty}</span>
+                  <span>{ppf.warranty[lang]}</span>
                 </div>
 
-                <p className="mt-4 text-body text-ink/85">{ppf.summary}</p>
+                <p className="mt-4 text-body text-ink/85">{ppf.summary[lang]}</p>
 
                 <ul className="mt-6 space-y-2.5 border-t border-line pt-5 text-small text-muted">
-                  {ppf.deliverables.map((item) => (
+                  {ppf.deliverables[lang].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
                       <span>{item}</span>
@@ -180,14 +187,16 @@ export function ServicesSection({
                       : 'border border-line text-ink hover:border-ink/40'
                   }`}
                 >
-                  {selectedServices.includes(ppf.id) ? 'Included in estimate' : 'Add to estimate'}
+                  {selectedServices.includes(ppf.id)
+                    ? copy.services.includedBtn
+                    : copy.services.addBtn}
                 </button>
                 <button
                   type="button"
                   onClick={() => onJumpToBooking(ppf.id)}
                   className="inline-flex h-10 items-center px-2 text-small text-muted whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-ink"
                 >
-                  Book this service
+                  {copy.services.bookServiceBtn}
                 </button>
               </div>
             </div>
@@ -198,7 +207,7 @@ export function ServicesSection({
             <div>
               <div className="flex items-baseline justify-between gap-4 border-b border-line pb-4">
                 <h3 className="font-display text-h3 font-semibold text-ink">
-                  {ceramic.number}. {ceramic.title}
+                  {ceramic.number}. {ceramic.title[lang]}
                 </h3>
                 <span className="font-mono text-h4 font-medium tabular-nums text-accent whitespace-nowrap shrink-0">
                   {formatUsd(ceramic.basePrice * activeSizeOption.multiplier)}
@@ -206,15 +215,15 @@ export function ServicesSection({
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2 text-micro font-mono text-muted">
-                <span>{ceramic.turnaround}</span>
+                <span>{ceramic.turnaround[lang]}</span>
                 <span aria-hidden="true">·</span>
-                <span>{ceramic.warranty}</span>
+                <span>{ceramic.warranty[lang]}</span>
               </div>
 
-              <p className="mt-4 text-body text-ink/85">{ceramic.summary}</p>
+              <p className="mt-4 text-body text-ink/85">{ceramic.summary[lang]}</p>
 
               <ul className="mt-6 space-y-2.5 border-t border-line pt-5 text-small text-muted">
-                {ceramic.deliverables.map((item) => (
+                {ceramic.deliverables[lang].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
                     <span>{item}</span>
@@ -233,14 +242,16 @@ export function ServicesSection({
                     : 'border border-line text-ink hover:border-ink/40'
                 }`}
               >
-                {selectedServices.includes(ceramic.id) ? 'Included in estimate' : 'Add to estimate'}
+                {selectedServices.includes(ceramic.id)
+                  ? copy.services.includedBtn
+                  : copy.services.addBtn}
               </button>
               <button
                 type="button"
                 onClick={() => onJumpToBooking(ceramic.id)}
                 className="inline-flex h-10 items-center px-2 text-small text-muted whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-ink"
               >
-                Book this service
+                {copy.services.bookServiceBtn}
               </button>
             </div>
           </article>
@@ -250,9 +261,9 @@ export function ServicesSection({
             <div className="sm:col-span-5 relative min-h-[220px] border-b border-line sm:border-b-0 sm:border-r">
               <StudioImage
                 src={studioMedia.interior}
-                alt={site.images.interior.alt}
+                alt={site.images.interior.alt[lang]}
                 className="h-full w-full object-cover"
-                fallbackLabel="Matte Nappa Leather & Alcantara Restoration"
+                fallbackLabel={copy.services.interiorFallback}
               />
             </div>
 
@@ -260,7 +271,7 @@ export function ServicesSection({
               <div>
                 <div className="flex items-baseline justify-between gap-4 border-b border-line pb-4">
                   <h3 className="font-display text-h4 font-semibold text-ink">
-                    {interior.number}. {interior.title}
+                    {interior.number}. {interior.title[lang]}
                   </h3>
                   <span className="font-mono text-h4 font-medium tabular-nums text-accent whitespace-nowrap shrink-0">
                     {formatUsd(interior.basePrice * activeSizeOption.multiplier)}
@@ -268,15 +279,15 @@ export function ServicesSection({
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-micro font-mono text-muted">
-                  <span>{interior.turnaround}</span>
+                  <span>{interior.turnaround[lang]}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{interior.warranty}</span>
+                  <span>{interior.warranty[lang]}</span>
                 </div>
 
-                <p className="mt-4 text-small text-ink/85">{interior.summary}</p>
+                <p className="mt-4 text-small text-ink/85">{interior.summary[lang]}</p>
 
                 <ul className="mt-5 space-y-2 border-t border-line pt-4 text-small text-muted">
-                  {interior.deliverables.slice(0, 3).map((item) => (
+                  {interior.deliverables[lang].slice(0, 3).map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
                       <span>{item}</span>
@@ -295,14 +306,16 @@ export function ServicesSection({
                       : 'border border-line text-ink hover:border-ink/40'
                   }`}
                 >
-                  {selectedServices.includes(interior.id) ? 'Included in estimate' : 'Add to estimate'}
+                  {selectedServices.includes(interior.id)
+                    ? copy.services.includedBtn
+                    : copy.services.addBtn}
                 </button>
                 <button
                   type="button"
                   onClick={() => onJumpToBooking(interior.id)}
                   className="inline-flex h-10 items-center px-2 text-small text-muted whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-ink"
                 >
-                  Book this service
+                  {copy.services.bookServiceBtn}
                 </button>
               </div>
             </div>

@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { site, type ServiceId } from '@/config/site';
+import { site, type Language, type ServiceId } from '@/config/site';
+import { getCopy } from '@/lib/i18n';
 import { studioMedia } from '@/lib/media';
 import { StudioImage } from './StudioImage';
 
 interface FinishPreviewProps {
+  lang: Language;
   onSelectService: (serviceId: ServiceId) => void;
 }
 
-export function FinishPreview({ onSelectService }: FinishPreviewProps) {
+export function FinishPreview({ lang, onSelectService }: FinishPreviewProps) {
   const [stageIndex, setStageIndex] = useState(1); // Default to Stage 2 Paint Correction
   const [splitPercent, setSplitPercent] = useState(site.finishStages[1].defaultSlider);
 
+  const copy = getCopy(lang);
   const activeStage = site.finishStages[stageIndex];
 
   const handleStageChange = (index: number) => {
@@ -28,21 +31,21 @@ export function FinishPreview({ onSelectService }: FinishPreviewProps) {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="text-small text-paper-muted">
-              Optical inspection preview
+              {copy.preview.eyebrowLeft}
               <span className="mx-2" aria-hidden="true">
                 ·
               </span>
-              5000K CRI-97 bay lamp
+              {copy.preview.eyebrowRight}
             </p>
             <h2 className="mt-2 font-display text-h2 font-semibold text-paper-ink">
-              See what multi-stage leveling removes under direct light.
+              {copy.preview.heading}
             </h2>
           </div>
 
           {/* Interactive segmented control for finish stage */}
           <div
             role="tablist"
-            aria-label="Select finish stage"
+            aria-label={copy.preview.stageTablistAria}
             className="inline-flex flex-wrap items-center gap-1 rounded border border-paper-line bg-paper p-1"
           >
             {site.finishStages.map((stage, idx) => {
@@ -60,7 +63,7 @@ export function FinishPreview({ onSelectService }: FinishPreviewProps) {
                       : 'text-paper-muted hover:text-paper-ink'
                   }`}
                 >
-                  {stage.label}
+                  {stage.label[lang]}
                 </button>
               );
             })}
@@ -75,10 +78,10 @@ export function FinishPreview({ onSelectService }: FinishPreviewProps) {
               {/* Base layer: After correction */}
               <StudioImage
                 src={studioMedia.after}
-                alt={site.images.after.alt}
+                alt={site.images.after.alt[lang]}
                 className="h-full w-full object-cover"
                 style={{ filter: activeStage.afterFilter }}
-                fallbackLabel="Corrected & Ceramic-Coated Finish"
+                fallbackLabel={copy.preview.afterFallback}
               />
 
               {/* Clipped overlay: Before correction (raw arrival) */}
@@ -88,17 +91,20 @@ export function FinishPreview({ onSelectService }: FinishPreviewProps) {
               >
                 <StudioImage
                   src={studioMedia.before}
-                  alt={site.images.before.alt}
+                  alt={site.images.before.alt[lang]}
                   className="h-full w-full object-cover"
                   style={{ filter: activeStage.beforeFilter }}
-                  fallbackLabel="Uncorrected Arrival Clearcoat"
+                  fallbackLabel={copy.preview.beforeFallback}
                 />
               </div>
 
               {/* Clean dark corner captions with contrast scrim */}
               <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-bg/80 to-transparent px-4 py-3 text-micro font-mono text-ink">
-                <span>Before · Arrival condition</span>
-                <span>After · {activeStage.label}</span>
+                <span>{copy.preview.beforeLabel}</span>
+                <span>
+                  {copy.preview.afterLabelPrefix}
+                  {activeStage.label[lang]}
+                </span>
               </div>
 
               {/* Vertical hairline divider & handle */}
@@ -127,7 +133,7 @@ export function FinishPreview({ onSelectService }: FinishPreviewProps) {
                 max={92}
                 value={splitPercent}
                 onChange={(e) => setSplitPercent(Number(e.target.value))}
-                aria-label="Drag to compare before arrival condition and after paint correction"
+                aria-label={copy.preview.sliderAria}
                 className="compare-range absolute inset-0 z-20 h-full w-full"
               />
             </div>
@@ -140,25 +146,25 @@ export function FinishPreview({ onSelectService }: FinishPreviewProps) {
                   onClick={() => setSplitPercent(88)}
                   className="h-9 rounded-sm border border-paper-line px-3 text-micro font-medium text-paper-ink whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-paper-ink hover:text-paper"
                 >
-                  Inspect Arrival
+                  {copy.preview.presetArrival}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSplitPercent(50)}
                   className="h-9 rounded-sm border border-paper-line px-3 text-micro font-medium text-paper-ink whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-paper-ink hover:text-paper"
                 >
-                  50 / 50 Split
+                  {copy.preview.presetSplit}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSplitPercent(12)}
                   className="h-9 rounded-sm border border-paper-line px-3 text-micro font-medium text-paper-ink whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-paper-ink hover:text-paper"
                 >
-                  Inspect Corrected
+                  {copy.preview.presetCorrected}
                 </button>
               </div>
               <span className="font-mono text-micro tabular-nums">
-                Split position: {splitPercent}% before / {100 - splitPercent}% corrected
+                {copy.preview.splitReadout(splitPercent, 100 - splitPercent)}
               </span>
             </div>
           </div>
@@ -167,33 +173,33 @@ export function FinishPreview({ onSelectService }: FinishPreviewProps) {
           <div className="lg:col-span-4 flex flex-col justify-between rounded border border-paper-line p-6 sm:p-8">
             <div>
               <h3 className="font-display text-h3 font-semibold text-paper-ink">
-                {activeStage.label}
+                {activeStage.label[lang]}
               </h3>
-              <p className="mt-3 text-body text-paper-muted">{activeStage.summary}</p>
+              <p className="mt-3 text-body text-paper-muted">{activeStage.summary[lang]}</p>
 
               <dl className="mt-8 divide-y divide-paper-line border-t border-b border-paper-line">
                 <div className="flex items-baseline justify-between gap-4 py-3.5">
-                  <dt className="text-small text-paper-muted">Defect removal</dt>
+                  <dt className="text-small text-paper-muted">{copy.preview.specDefect}</dt>
                   <dd className="font-mono text-small font-medium tabular-nums text-paper-ink text-right">
-                    {activeStage.defectRemoval}
+                    {activeStage.defectRemoval[lang]}
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 py-3.5">
-                  <dt className="text-small text-paper-muted">Measured gloss</dt>
+                  <dt className="text-small text-paper-muted">{copy.preview.specGloss}</dt>
                   <dd className="font-mono text-small font-medium tabular-nums text-paper-ink text-right">
-                    {activeStage.glossReading}
+                    {activeStage.glossReading[lang]}
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 py-3.5">
-                  <dt className="text-small text-paper-muted">Film / clearcoat</dt>
+                  <dt className="text-small text-paper-muted">{copy.preview.specClearcoat}</dt>
                   <dd className="font-mono text-small font-medium tabular-nums text-paper-ink text-right">
-                    {activeStage.clearcoatDelta}
+                    {activeStage.clearcoatDelta[lang]}
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 py-3.5">
-                  <dt className="text-small text-paper-muted">Bay turnaround</dt>
+                  <dt className="text-small text-paper-muted">{copy.preview.specBayTime}</dt>
                   <dd className="font-mono text-small font-medium tabular-nums text-paper-ink text-right">
-                    {activeStage.bayTime}
+                    {activeStage.bayTime[lang]}
                   </dd>
                 </div>
               </dl>
@@ -205,10 +211,10 @@ export function FinishPreview({ onSelectService }: FinishPreviewProps) {
                 onClick={() => onSelectService(activeStage.serviceId)}
                 className="inline-flex h-12 w-full items-center justify-center rounded bg-paper-ink px-5 text-small font-semibold text-paper whitespace-nowrap shrink-0 transition-opacity duration-150 hover:opacity-90"
               >
-                Use this stage in estimate
+                {copy.preview.useStageBtn}
               </button>
               <p className="mt-3 text-micro text-paper-muted">
-                Every vehicle receives a panel-by-panel ultrasonic micron gauge sheet before polishing.
+                {copy.preview.gaugeFootnote}
               </p>
             </div>
           </div>
